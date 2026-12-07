@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>SmartFactory AI - Factory Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="dashboard">
+
+    <aside class="sidebar">
+        <div class="logo">⚙ SmartFactory <strong>AI</strong></div>
+        <p class="menu-title">MAIN MENU</p>
+        <nav>
+            <a class="active" href="#dashboard">▦ Dashboard</a>
+            <a href="#production">▤ Production</a>
+            <a href="#machines">⚙ Machines</a>
+            <a href="#maintenance">🛠 Maintenance</a>
+            <a href="#energy">⚡ Energy</a>
+        </nav>
+        <div class="sidebar-footer">🟢 Factory System Online</div>
+    </aside>
+
+    <main class="main-content" id="dashboard">
+
+        <header class="topbar">
+            <div>
+                <h1>Factory Dashboard</h1>
+                <p>Intelligent Factory Management System</p>
+            </div>
+            <div class="account-actions"><span class="account-pill">{{ current_user.name }} · {{ current_user.role|title }}</span>{% if current_user.role == 'admin' %}<a class="account-link" href="{{ url_for('manage_users') }}">Manage users</a>{% endif %}<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="logout-button" type="submit">Log out</button></form></div>
+        </header>
+
+        <section class="welcome-banner">
+            <div>
+                <p>SMART MANUFACTURING PLATFORM</p>
+                <h2>Welcome to SmartFactory AI</h2>
+                <p>Monitor production, machines, maintenance and energy from one dashboard.</p>
+            </div>
+            <div class="welcome-icon">🏭</div>
+        </section>
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span>Production Output</span>
+                    <span>📦</span>
+                </div>
+                <h2 id="statProduction">{{ data.production }}</h2>
+                <p>Units produced</p>
+                <div class="progress-track">
+                    <div class="progress-fill" data-width="{{ (data.production / data.target * 100)|round }}"></div>
+                </div>
+                <small id="productionTargetText">{{ ((data.production / data.target) * 100)|round(1) if data.target else 0 }}% of target</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span>Running Machines</span>
+                    <span>⚙️</span>
+                </div>
+                <h2 id="statMachines">{{ data.running }} / {{ data.machines }}</h2>
+                <p>Machines operational</p>
+                <small>Operational status</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span>Defective Units</span>
+                    <span>⚠️</span>
+                </div>
+                <h2 id="statDefects">{{ data.defects }}</h2>
+                <p>Units requiring inspection</p>
+                <small>Quality monitoring</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span>Energy Consumption</span>
+                    <span>⚡</span>
+                </div>
+                <h2 id="statEnergy">{{ data.energy }}</h2>
+                <p>Energy units consumed</p>
+                <small>Factory energy usage</small>
+            </div>
+
+        </section>
+
+        <section class="content-grid" id="production">
+
+            <div class="panel">
+                <h3>Production Overview</h3>
+                <p>Weekly production performance</p>
+                <div class="chart-container">
+                    <canvas id="productionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Factory Efficiency</h3>
+                <p>Overall performance indicator</p>
+                <div class="efficiency-circle">
+                    <h2 id="factoryEfficiencyValue">{{ data.efficiency }}%</h2>
+                </div>
+                <p>Factory efficiency demonstration metric</p>
+            </div>
+
+        </section>
+
+        <section class="panel machine-panel" id="live-analytics">
+            <div class="panel-heading" style="display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap">
+                <div><h3>Live Sensor Analytics</h3><p>Persisted sensor readings refreshed automatically from the factory database</p></div>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                    <label for="sensorMachineSelect">Machine</label><select id="sensorMachineSelect"></select>
+                    <button type="button" class="view-machine-btn" id="toggleLiveSimulation">Start Demo Simulation</button>
+                </div>
+            </div>
+            <p id="liveDataStatus" aria-live="polite">Connecting to factory data…</p>
+            <div class="chart-container"><canvas id="sensorChart"></canvas></div>
+        </section>
+
+<section class="panel machine-panel" id="maintenance-analysis">
+
+    <div class="panel-heading">
+        <div>
+            <h3>AI Predictive Maintenance</h3>
+            <p>Intelligent machine condition and risk analysis</p>
+        </div>
+        <span class="panel-tag">AI INTELLIGENCE</span>
+    </div>
+
+    <!-- Risk Summary Cards -->
+    <div class="risk-summary">
+
+        <div class="risk-card high-risk">
+            <span>High Risk Machines</span>
+            <h2 id="highRiskCount">{{ maintenance_report | selectattr('risk', 'equalto', 'High') | list | length }}</h2>
+            <small>Immediate inspection recommended</small>
+        </div>
+
+        <div class="risk-card medium-risk">
+            <span>Medium Risk Machines</span>
+            <h2 id="mediumRiskCount">{{ maintenance_report | selectattr('risk', 'equalto', 'Medium') | list | length }}</h2>
+            <small>Preventive maintenance suggested</small>
+        </div>
+
+        <div class="risk-card low-risk">
+            <span>Low Risk Machines</span>
+            <h2 id="lowRiskCount">{{ maintenance_report | selectattr('risk', 'equalto', 'Low') | list | length }}</h2>
+            <small>Continue routine monitoring</small>
+        </div>
+
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="maintenance-controls">
+
+        <input
+            type="text"
+            id="machineSearch"
+            placeholder="Search machine name..."
+        >
+
+        <select id="riskFilter">
+            <option value="all">All Risk Levels</option>
+            <option value="High">High Risk</option>
+            <option value="Medium">Medium Risk</option>
+            <option value="Low">Low Risk</option>
+        </select>
+
+    </div>
+
+    <!-- Machine Risk Table -->
+    <div class="table-wrapper">
+
+        <table id="maintenanceTable">
+
+            <thead>
+                <tr>
+                    <th>Machine</th>
+                    <th>Risk Score</th>
+                    <th>Risk Level</th>
+                    <th>Temperature</th>
+                    <th>Vibration</th>
+                    <th>Efficiency</th>
+                    <th>AI Analysis</th>
+                    <th>Recommendation</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in maintenance_report %}
+
+                <tr class="maintenance-row"
+                    data-risk="{{ item.risk }}"
+                    data-machine-id="{{ item.id }}">
+
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                    </td>
+
+                    <td>
+                        <strong>{{ item.risk_score | default(0) }}/100</strong>
+
+                        <div class="risk-progress">
+    <div data-width="{{ item.risk_score | default(0) }}"></div>
+</div>
+                    </td>
+
+                    <td>
+                        <span class="machine-status
+                            {% if item.risk == 'High' %}
+                                stopped
+                            {% elif item.risk == 'Medium' %}
+                                maintenance
+                            {% else %}
+                                running
+                            {% endif %}">
+                            {{ item.risk }}
+                        </span>
+                    </td>
+
+                    <td>{{ item.temperature | default('N/A') }}°C</td>
+
+                    <td>{{ item.vibration | default('N/A') }}</td>
+
+                    <td>{{ item.efficiency }}%</td>
+
+                    <td>{{ item.reason }}</td>
+
+                    <td>{{ item.recommendation }}</td>
+                    <td>
+                        <button
+                            class="view-machine-btn"
+                            data-machine-id="{{ item.id }}">
+                            View Details
+                        </button>
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+        <p id="noMachinesMessage" class="no-machines-message"
+           style="display:none;">
+            No machines match your search.
+        </p>
+
+    </div>
+
+</section>
+
+
+
+
+        <section class="panel machine-panel" id="machines">
+            <h3>Machine Monitoring</h3>
+            <p>Current machine status and performance</p>
+
+            <div class="panel-heading" style="margin:18px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+                <strong>Manage registered machines</strong>
+                {% if current_user.role == 'admin' %}<button type="button" class="view-machine-btn" id="showAddMachine">+ Add Machine</button>{% endif %}
+            </div>
+            <div class="table-wrapper">
+                <table id="machineManagementTable">
+                    <thead><tr><th>Machine Name</th><th>Status</th><th>Efficiency</th><th>Temperature</th><th>Vibration</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% for machine in machines %}
+                        <tr data-machine-id="{{ machine.id }}">
+                            <td class="machine-name">{{ machine.name }}</td><td class="machine-status-text">{{ machine.status }}</td>
+                            <td class="machine-efficiency">{{ machine.efficiency }}%</td><td>{{ machine.temperature }}°C</td><td>{{ machine.vibration }}</td>
+                            <td style="white-space:nowrap">{% if current_user.role == 'admin' %}<button type="button" class="edit-machine-btn" data-id="{{ machine.id }}" data-name="{{ machine.name|e }}" data-status="{{ machine.status }}" data-efficiency="{{ machine.efficiency }}">Edit</button>
+                            <button type="button" class="delete-machine-btn" data-id="{{ machine.id }}">Delete</button>
+                            <button type="button" class="sensor-machine-btn" data-id="{{ machine.id }}" data-name="{{ machine.name|e }}">Add Reading</button>{% endif %}
+                            <button type="button" class="history-machine-btn" data-id="{{ machine.id }}" data-name="{{ machine.name|e }}">History</button>
+                            {% if current_user.role == 'admin' %}<button type="button" class="simulate-machine-btn" data-id="{{ machine.id }}">Simulate</button>{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if current_user.role == 'admin' %}<div class="panel" style="margin-top:22px;padding:20px">
+                <h3>Factory CSV Import</h3><p>Upload machine details and sensor readings. Optional columns: units_produced, target, defects, energy_kwh.</p>
+                <form id="csvImportForm" enctype="multipart/form-data" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+                    <input type="file" name="file" accept=".csv,text/csv" required>{% if current_user.role == 'admin' %}<button type="submit" class="view-machine-btn">Import CSV</button>{% endif %}
+                </form><p id="csvImportMessage" aria-live="polite"></p>
+                <p><a href="{{ url_for('static', filename='factory_import_template.csv') }}" download>Download sample CSV template</a></p>
+            </div>{% else %}<p class="read-only-note">Your account has read-only access. Contact an administrator to change factory data.</p>{% endif %}
+        </section>
+
+        <section class="content-grid bottom-grid">
+
+            <div class="panel" id="energy">
+                <h3>Energy Analytics</h3>
+                <p>Weekly energy consumption</p>
+                <div class="chart-container">
+                    <canvas id="energyChart"></canvas>
+                </div>
+            </div>
+
+      
+<div class="panel" id="maintenance">
+
+    <h3>AI Maintenance Alerts</h3>
+    <p>Automatically generated machine maintenance alerts</p>
+
+    {% set alert_count = namespace(value=0) %}
+
+    <div id="maintenanceAlertsList">
+    {% for item in maintenance_report %}
+
+        {% if item.risk == 'High' or item.risk == 'Medium' %}
+
+            {% set alert_count.value = alert_count.value + 1 %}
+
+            <div class="alert-item
+                {% if item.risk == 'High' %}
+                    high-alert
+                {% else %}
+                    medium-alert
+                {% endif %}">
+
+                <span>
+                    {% if item.risk == 'High' %}
+                        🚨
+                    {% else %}
+                        ⚠️
+                    {% endif %}
+                </span>
+
+                <div>
+                    <strong>{{ item.name }} - {{ item.risk }} Risk</strong>
+
+                    <p>{{ item.reason }}</p>
+
+                    <small>{{ item.recommendation }}</small>
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    {% endfor %}
+
+    {% if alert_count.value == 0 %}
+
+        <div class="alert-item">
+            <span>✅</span>
+            <div>
+                <strong>All Machines Normal</strong>
+                <p>No medium or high-risk machines detected.</p>
+            </div>
+        </div>
+
+    {% endif %}
+    </div>
+
+    <div class="alert-system-status">
+        🟢 Predictive monitoring system operational
+    </div>
+
+</div>
+
+
+        </section>
+
+<!-- Machine Details Modal -->
+
+{% if current_user.role == 'admin' %}<div id="machineFormModal" class="machine-modal" style="display:none">
+ <div class="machine-modal-content"><button type="button" class="close-modal" id="closeMachineForm">×</button><h2 id="machineFormTitle">Add Machine</h2>
+ <form id="machineForm"><input type="hidden" id="machineId"><label>Machine name<input id="machineNameInput" required maxlength="100"></label>
+ <label>Status<select id="machineStatusInput"><option>Running</option><option>Stopped</option><option>Maintenance</option></select></label>
+ <label>Efficiency (%)<input id="machineEfficiencyInput" type="number" min="0" max="100" step="0.1" required></label>
+ <button type="submit" class="view-machine-btn">Save Machine</button></form><p id="machineFormMessage" aria-live="polite"></p></div>
+</div>
+<div id="sensorFormModal" class="machine-modal" style="display:none">
+ <div class="machine-modal-content"><button type="button" class="close-modal" id="closeSensorForm">×</button><h2 id="sensorFormTitle">Add Sensor Reading</h2>
+ <form id="sensorForm"><input type="hidden" id="sensorMachineId">
+ <label>Temperature (°C)<input id="sensorTemperature" type="number" min="-50" max="500" step="0.1" required></label>
+ <label>Vibration<input id="sensorVibration" type="number" min="0" max="100" step="0.01" required></label>
+ <label>Operating hours<input id="sensorHours" type="number" min="0" step="0.1" required></label>
+ <label>Days since last service<input id="sensorServiceDays" type="number" min="0" step="1" required></label>
+ <button type="submit" class="view-machine-btn">Save Reading</button></form><p id="sensorFormMessage" aria-live="polite"></p></div>
+</div>
+{% endif %}
+<div id="historyModal" class="machine-modal" style="display:none"><div class="machine-modal-content"><button type="button" class="close-modal" id="closeHistory">×</button><h2 id="historyTitle">Sensor History</h2><div id="historyContent">Loading…</div></div></div>
+
+<div id="machineDetailsModal" class="machine-modal">
+
+    <div class="machine-modal-content">
+
+        <button id="closeMachineModal" class="close-modal">
+            &times;
+        </button>
+
+        <h2 id="detailMachineName">Machine Details</h2>
+
+        <p>AI-powered machine health analysis</p>
+
+        <div id="machineDetailsBody">
+            Select a machine to view its details.
+        </div>
+
+    </div>
+
+</div>
+
+
+        <footer class="footer">
+            SmartFactory AI | Intelligent Factory Management
+            <p>Database-connected dashboard. Sensor updates use simulated readings unless real industrial sensors are connected.</p>
+        </footer>
+
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
